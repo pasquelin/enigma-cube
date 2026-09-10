@@ -1,0 +1,7 @@
+# Kohana framework and third-party libraries: not authored here.
+system/** linguist-vendored
+modules/** linguist-vendored
+js/lib/** linguist-vendored
+
+# MySQL dump produced by the installer, detected as PLpgSQL otherwise.
+install/sql/*.sql linguist-generated
