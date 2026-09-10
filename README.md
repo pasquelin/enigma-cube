@@ -1,42 +1,95 @@
-Enigma Cube
-========
-![1](https://f.cloud.github.com/assets/4077369/492751/e9cdff50-bae5-11e2-9402-00c6e70b44a7.jpg)
+# Enigma Cube
 
-[Site officiel](http://www.enigmacube.com) — [Documentation](http://docs.openrpg.fr) — [Forum](http://www.openrpg.fr/forums/85-enigma-cube)
+![Enigma Cube](https://f.cloud.github.com/assets/4077369/492751/e9cdff50-bae5-11e2-9402-00c6e70b44a7.jpg)
 
-[Voir la vidéo de présentation](http://youtu.be/hSYKtFSRMsU)
+RPG d'exploration et d'énigmes en WebGL, dans un monde entièrement fait de cubes.
+On résout des énigmes pour progresser, on discute avec les habitants, on relève de
+petits défis pour marquer des points et figurer au top 10 de l'accueil.
 
-#### Jeu en javascript et PHP ####
+Le dépôt contient le jeu **et** son back-office, dont l'éditeur de cartes 3D qui
+permet de construire les niveaux à la souris et d'y poser des modules de gameplay.
 
-Enigma Cube est un jeu en WebGL s'appyant sur les frameworks THREE et sur KOHANA.
+> **Archive.** Le développement s'est arrêté à la **r12, le 25 mai 2013**. Le code
+> vise PHP 5.2+ et le Three.js de l'époque : il est publié comme témoin de projet,
+> pas comme base à déployer en production (`index.php` force `display_errors`, et
+> les dépendances ont dix ans de failles derrière elles). Les liens d'origine
+> (`enigmacube.com`, `openrpg.fr`, la vidéo de présentation) ne sont plus actifs :
+> le domaine a été revendu, le site communautaire et la vidéo ont disparu.
 
-[Site officiel de THREE](http://threejs.org/) — [Documentation de THREE](http://threejs.org/docs/) — [Site officiel de KOHANA](http://kohanaframework.org/) — [Documentation de KOHANA](http://docs.openrpg.fr/creer-son-jeu)
+## Architecture
 
-Vous devrez résoudre des enigmes pour évoluer dans un monde n'utilisant que des cubes dans le principe de Minecraft et du PixelArt.
-Vous aurez aussi l'occassion de discuter avec des habitants qui vous posseront des questions ou vous donneront des informations plus ou moins interressantes.
-Il vous faudra donc accomplir des petits défis pour augmenter votre score et figurer dans le top 10 qui se trouve sur la page d'accueil.
+Deux applications [Kohana](http://kohanaframework.org/) 2.3 côte à côte sur le même
+noyau `system/`, et un moteur de jeu en JavaScript côté navigateur.
 
-### Administration ###
-
-Une administration qui reste dans le principe de tous les CMS mais avec un éditeur 3D pour construire vos différentes carte et y placer des modules tel que la possibilité de changer de carte, placer un défi ou un simple checkpoint.
-
-### Usage ###
-
-Télécharger le script ou se connecter au repository
-Vérifier que le fichier de configuration n'est pas présent :
-
-```html
-/System/config/database.php
+```
+index.php          → jeu (redirige vers install/ tant que la base n'est pas configurée)
+application/       → app Kohana du jeu : controllers, views, config, routes
+admin/             → app Kohana du back-office, avec l'éditeur de cartes 3D
+modules/plugins/   → modules de gameplay, un dossier par comportement
+system/            → noyau Kohana 2.3 (vendored)
+js/                → moteur de jeu Three.js
+obj/               → 42 objets 3D (.blend) + leurs exports Three.js et vignettes
+audios/            → 24 pistes : ambiances, pas, tirs, cris, orage
+install/           → installateur web (schéma MySQL dans install/sql/)
 ```
 
-Si c'est le cas, veuillez le supprimer
+### Le moteur de jeu
 
-Lancer la page web index.php et vous serez redirectionné vers l'installateur qui s'occupera de faire la configuration de votre jeu.
+`js/class/` découpe le runtime en classes autonomes, chargées par `js/map.js`
+(le jeu) et `js/editor.js` (l'éditeur) :
 
-Vous avez aussi la possibilité de lancer votre server node pour le multi-joueur qui est en cours de création.
+| Classe | Rôle |
+| --- | --- |
+| `Three.Map` | construction du monde en cubes, dégradation et cycle jour/nuit |
+| `Three.Hero` | déplacement, saut, agrippement, nage et respiration sous l'eau |
+| `Three.Collision` | collisions, y compris marches, petits cubes et blocs transparents |
+| `Three.Person` / `Three.Bot` | PNJ : parole, quêtes, déplacement, montée de marches |
+| `Three.Bears` / `Three.Dog` | animaux hostiles et leur IA d'attaque |
+| `Three.Battle` | combats, tirs, lumière de coup de feu, dégâts |
+| `Three.Item` | objets à ramasser sur la carte |
+| `Three.Sound` | audio positionnel et ambiances |
+| `Three.Overlay` / `Three.Inspector` | interface de jeu et outils de debug |
+| `Three.Loader` / `Three.User` | chargement des ressources et session du joueur |
 
+### Les modules de gameplay
 
-### Change log ###
+Chaque module de `modules/plugins/` fournit son écran d'administration, son
+comportement en jeu et ses libellés `fr_FR` : `article` (dialogue et réponse),
+`checkpoint`, `move` (changement de carte), `quete`, `gameover` (piège mortel),
+`html`, plus les éditeurs `map`, `item`, `light` et `sound`. Poser un module sur
+une case de la carte depuis l'éditeur suffit à l'activer.
+
+## Installation
+
+Prérequis : **PHP ≥ 5.2**, **MySQL**, un serveur web servant la racine du dépôt.
+
+1. Cloner le dépôt à la racine servie.
+2. Vérifier que `system/config/database.php` est **absent** (ou vide) — sinon le
+   supprimer, sa présence court-circuite l'installateur.
+3. Ouvrir `index.php` : la redirection vers `install/` prend le relais et écrit la
+   configuration ainsi que le schéma (`install/sql/creermonjeu.sql`).
+
+Un serveur Node pour le mode multijoueur était en cours d'écriture ; il n'a jamais
+été terminé.
+
+## Ressources 3D
+
+Les objets de `obj/` sont livrés en source `.blend` avec leur export JSON pour
+Three.js et une vignette pour l'éditeur. La banque d'assets plus large de laquelle
+ils viennent est dans le dépôt [Elements-3D](https://github.com/pasquelin/Elements-3D),
+qui documente la provenance et la licence de chaque élément.
+
+## Licence
+
+Le code de ce dépôt est sous licence [MIT](LICENSE).
+
+Cela ne couvre pas les composants tiers embarqués, qui restent sous la licence de
+leurs auteurs : le noyau **Kohana 2.3** (`system/`, BSD), **Three.js**, **jQuery**,
+**stats.js** et **facebox** (`js/lib/`), ainsi que les modèles 3D, textures et
+pistes audio, dont plusieurs viennent de banques externes. Vérifiez la licence
+d'un élément avant de le réutiliser ailleurs.
+
+## Journal des versions
 25 mai 2013 - **r12**
 
 * Mise à jour des vignettes
