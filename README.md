@@ -1,244 +1,234 @@
 # Enigma Cube
 
+**[Documentation 🇫🇷](README.fr.md)**
+
 ![Enigma Cube](https://f.cloud.github.com/assets/4077369/492751/e9cdff50-bae5-11e2-9402-00c6e70b44a7.jpg)
 
-RPG d'exploration et d'énigmes en WebGL, dans un monde entièrement fait de cubes.
-On résout des énigmes pour progresser, on discute avec les habitants, on relève de
-petits défis pour marquer des points et figurer au top 10 de l'accueil.
+A WebGL exploration and puzzle RPG set in a world made entirely of cubes. You solve
+puzzles to progress, talk to the inhabitants, and take on small challenges to score
+points and reach the top 10 on the home page.
 
-Le dépôt contient le jeu **et** son back-office, dont l'éditeur de cartes 3D qui
-permet de construire les niveaux à la souris et d'y poser des modules de gameplay.
+The repository holds the game **and** its back-office, including the 3D map editor
+that builds levels with the mouse and drops gameplay modules onto them.
 
-> **Archive.** Le développement s'est arrêté à la **r12, le 25 mai 2013**. Le code
-> vise PHP 5.2+ et le Three.js de l'époque : il est publié comme témoin de projet,
-> pas comme base à déployer en production (`index.php` force `display_errors`, et
-> les dépendances ont dix ans de failles derrière elles). Les liens d'origine
-> (`enigmacube.com`, `openrpg.fr`, la vidéo de présentation) ne sont plus actifs :
-> le domaine a été revendu, le site communautaire et la vidéo ont disparu.
+> **Archive.** Development stopped at **r12, on 25 May 2013**. The code targets
+> PHP 5.2+ and the Three.js of the time: it is published as a record of the project,
+> not as a base to deploy in production (`index.php` forces `display_errors`, and the
+> dependencies carry ten years of known vulnerabilities). The original links
+> (`enigmacube.com`, `openrpg.fr`, the presentation video) are dead: the domain was
+> resold, and the community site and the video are gone.
 
 ## Architecture
 
-Deux applications [Kohana](http://kohanaframework.org/) 2.3 côte à côte sur le même
-noyau `system/`, et un moteur de jeu en JavaScript côté navigateur.
+Two [Kohana](http://kohanaframework.org/) 2.3 applications side by side on the same
+`system/` core, plus a JavaScript game engine in the browser.
 
 ```
-index.php          → jeu (redirige vers install/ tant que la base n'est pas configurée)
-application/       → app Kohana du jeu : controllers, views, config, routes
-admin/             → app Kohana du back-office, avec l'éditeur de cartes 3D
-modules/plugins/   → modules de gameplay, un dossier par comportement
-system/            → noyau Kohana 2.3 (vendored)
-js/                → moteur de jeu Three.js
-obj/               → 42 objets 3D (.blend) + leurs exports Three.js et vignettes
-audios/            → 24 pistes : ambiances, pas, tirs, cris, orage
-install/           → installateur web (schéma MySQL dans install/sql/)
+index.php          → the game (redirects to install/ until the database is configured)
+application/       → Kohana app for the game: controllers, views, config, routes
+admin/             → Kohana app for the back-office, with the 3D map editor
+modules/plugins/   → gameplay modules, one folder per behaviour
+system/            → Kohana 2.3 core (vendored)
+js/                → Three.js game engine
+obj/               → 42 3D objects (.blend) with their Three.js exports and thumbnails
+audios/            → 24 tracks: ambiences, footsteps, gunshots, screams, storm
+install/           → web installer (MySQL schema in install/sql/)
 ```
 
-### Le moteur de jeu
+### The game engine
 
-`js/class/` découpe le runtime en classes autonomes, chargées par `js/map.js`
-(le jeu) et `js/editor.js` (l'éditeur) :
+`js/class/` splits the runtime into standalone classes, loaded by `js/map.js`
+(the game) and `js/editor.js` (the editor):
 
-| Classe | Rôle |
+| Class | Role |
 | --- | --- |
-| `Three.Map` | construction du monde en cubes, dégradation et cycle jour/nuit |
-| `Three.Hero` | déplacement, saut, agrippement, nage et respiration sous l'eau |
-| `Three.Collision` | collisions, y compris marches, petits cubes et blocs transparents |
-| `Three.Person` / `Three.Bot` | PNJ : parole, quêtes, déplacement, montée de marches |
-| `Three.Bears` / `Three.Dog` | animaux hostiles et leur IA d'attaque |
-| `Three.Battle` | combats, tirs, lumière de coup de feu, dégâts |
-| `Three.Item` | objets à ramasser sur la carte |
-| `Three.Sound` | audio positionnel et ambiances |
-| `Three.Overlay` / `Three.Inspector` | interface de jeu et outils de debug |
-| `Three.Loader` / `Three.User` | chargement des ressources et session du joueur |
+| `Three.Map` | building the cube world, decay and the day/night cycle |
+| `Three.Hero` | movement, jumping, grabbing, swimming and breathing underwater |
+| `Three.Collision` | collisions, including steps, small cubes and transparent blocks |
+| `Three.Person` / `Three.Bot` | NPCs: speech, quests, movement, climbing steps |
+| `Three.Bears` / `Three.Dog` | hostile animals and their attack AI |
+| `Three.Battle` | combat, shooting, muzzle light, damage |
+| `Three.Item` | items to pick up on the map |
+| `Three.Sound` | positional audio and ambiences |
+| `Three.Overlay` / `Three.Inspector` | game interface and debug tools |
+| `Three.Loader` / `Three.User` | asset loading and player session |
 
-### Les modules de gameplay
+### The gameplay modules
 
-Chaque module de `modules/plugins/` fournit son écran d'administration, son
-comportement en jeu et ses libellés `fr_FR` : `article` (dialogue et réponse),
-`checkpoint`, `move` (changement de carte), `quete`, `gameover` (piège mortel),
-`html`, plus les éditeurs `map`, `item`, `light` et `sound`. Poser un module sur
-une case de la carte depuis l'éditeur suffit à l'activer.
+Each module in `modules/plugins/` ships its own admin screen, its in-game behaviour
+and its `fr_FR` labels: `article` (dialogue and answer), `checkpoint`, `move` (map
+change), `quete` (quest), `gameover` (deadly trap), `html`, plus the `map`, `item`,
+`light` and `sound` editors. Dropping a module onto a map tile from the editor is
+enough to activate it.
 
 ## Installation
 
-Prérequis : **PHP ≥ 5.2**, **MySQL**, un serveur web servant la racine du dépôt.
+Requirements: **PHP ≥ 5.2**, **MySQL**, a web server serving the repository root.
 
-1. Cloner le dépôt à la racine servie.
-2. Vérifier que `system/config/database.php` est **absent** (ou vide) — sinon le
-   supprimer, sa présence court-circuite l'installateur.
-3. Ouvrir `index.php` : la redirection vers `install/` prend le relais et écrit la
-   configuration ainsi que le schéma (`install/sql/creermonjeu.sql`).
+1. Clone the repository into the served root.
+2. Check that `system/config/database.php` is **absent** (or empty) — delete it
+   otherwise, as its presence short-circuits the installer.
+3. Open `index.php`: the redirect to `install/` takes over and writes both the
+   configuration and the schema (`install/sql/creermonjeu.sql`).
 
-Un serveur Node pour le mode multijoueur était en cours d'écriture ; il n'a jamais
-été terminé.
+A Node server for multiplayer was being written; it was never finished.
 
-## Ressources 3D
+## 3D assets
 
-Les objets de `obj/` sont livrés en source `.blend` avec leur export JSON pour
-Three.js et une vignette pour l'éditeur. La banque d'assets plus large de laquelle
-ils viennent est dans le dépôt [Elements-3D](https://github.com/pasquelin/Elements-3D),
-qui documente la provenance et la licence de chaque élément.
+The objects in `obj/` ship as `.blend` sources with their JSON export for Three.js
+and a thumbnail for the editor. The wider asset bank they come from lives in the
+[Elements-3D](https://github.com/pasquelin/Elements-3D) repository, which documents
+the provenance and licence of each item.
 
 ## Licence
 
-Le code de ce dépôt est sous licence [MIT](LICENSE).
+The code in this repository is licensed under [MIT](LICENSE).
 
-Cela ne couvre pas les composants tiers embarqués, qui restent sous la licence de
-leurs auteurs : le noyau **Kohana 2.3** (`system/`, BSD), **Three.js**, **jQuery**,
-**stats.js** et **facebox** (`js/lib/`), ainsi que les modèles 3D, textures et
-pistes audio, dont plusieurs viennent de banques externes. Vérifiez la licence
-d'un élément avant de le réutiliser ailleurs.
+That does not cover the embedded third-party components, which remain under their
+authors' licences: the **Kohana 2.3** core (`system/`, BSD), **Three.js**, **jQuery**,
+**stats.js** and **facebox** (`js/lib/`), along with the 3D models, textures and audio
+tracks, several of which come from external banks. Check an item's licence before
+reusing it elsewhere.
 
-## Journal des versions
-25 mai 2013 - **r12**
+## Release log
 
-* Mise à jour des vignettes
-* Ajout de nouveaux objets
-* Respiration sous l'eau est prise en compte
-* Amélioration déplacement dans l'eau
-* Mise en place des skybox
-* Mise en place du soleil (lumière)
-* Image du sol prise en compte
-* Correction bug couleur background
-* Nettoyage panorama par skybox
-* Correction Mysql
-* Couleur ambience editable
-* Correction far camera
+25 May 2013 — **r12**
 
+* Updated thumbnails
+* New objects added
+* Underwater breathing taken into account
+* Improved movement in water
+* Skyboxes added
+* Sun (light) added
+* Ground image taken into account
+* Fixed background colour bug
+* Panorama cleaned up by skybox
+* MySQL fix
+* Editable ambient colour
+* Fixed camera far plane
 
-20 mai 2013 - **r11**
+20 May 2013 — **r11**
 
-* Gestion des bloc d'eau (On peut nager + audio)
-* Affichage des objets ajouté manuellement sur l'éditeur de map
-* Gestion de block transparent pour empecher un user de passer
-* Ajout des objets 3D de blender
-* Amélioration suppression geometry memory
-* Possibilité d'éditer un objet et de le sauvegarder
-* Mise a jour base de données
-* Correction CSS GUI
-* Retrait des zone
-* Ajout de petit cube
-* Base de donnée modifié
-* Gestion des collision avec petit cube
-* Image de chargement
-* Ajout d'une classe qui gère les collisions
-* Correctif bot, ils savent monter les marches
-* Correction et prise en charge de l'environnement pour les PNJ pour l'attaque
-* Correction PNJ déplacement
-* Correction tire sur PNJ a travers décor
-* Optimisation images
-* Correction texte alerte
-* Création vignette objet 3D
-* Admin retrait regenerate map
-* Ajout du profil
-* Ajout du module de game over avec un nouvelle objet piège a pointe
-* Amélioration UI mapping
-* Mise a jour des objets (de nouveaux)
+* Water blocks handled (swimming + audio)
+* Objects added manually in the map editor are displayed
+* Transparent blocks handled to block the player
+* Blender 3D objects added
+* Improved geometry memory disposal
+* An object can be edited and saved
+* Database updated
+* GUI CSS fixes
+* Zones removed
+* Small cubes added
+* Database modified
+* Collisions handled with small cubes
+* Loading image
+* Class added to handle collisions
+* Bot fix: they know how to climb steps
+* Fixed and handled the environment for NPC attacks
+* Fixed NPC movement
+* Fixed shooting NPCs through scenery
+* Image optimisation
+* Fixed alert text
+* 3D object thumbnail generation
+* Admin: map regeneration removed
+* Profile added
+* Game over module added, with a new spike-trap object
+* Improved mapping UI
+* Objects updated (new ones)
 
+10 May 2013 — **r10**
 
-10 mai 2013 - **r10**
+* Audio reworked, first-playback bug fixed and unused files purged
+* Speech added to NPCs
+* Sound improvements
+* Continuous click removed from the map admin, issue #21
+* Fixed NPC movement, issue #18
+* Fixed Ray wireframe when moving away
+* Improved NPC AI for attacks
+* Fixed NPC collisions
+* Fixed performance for off-screen NPCs
+* Database updated, see install/SQL
+* Dead NPCs removed from the scene after X cycles
+* NPC skeleton optimisation
+* Login home page changed
+* Home page audio
+* Fixed template image
+* Fixed item bug
+* Sound module with save on crossing
+* Lights handled
+* Map decay and its frequency added
+* Day/night effect, issue #23
+* JS can be customised from the administration
+* Administration fixes
+* Language fixes
 
-* Refonte de la partie audio, correction du bug lors de la premiere lecture et purge des fichiers inutiles
-* Ajout de la parole sur les PNJ
-* Amélioration sonore
-* Retrait du clique continu dans l'admin de carte Issue #21
-* Correction du déplacement d'un PNJ Issue #18
-* Correction wireframe Ray en cas d'éloignement...
-* Amélioration AI des PNJ pour les attaques
-* Correction collision PNJ
-* Correction performance PNJ non visible
-* Mise à jour de la base de donnée voir dossier install/SQL
-* Supprimer un PNJ mort de la scène au bout de X cycle
-* Optimisation squelette PNJ
-* Changement de homepage login
-* Audio homepage
-* Correction image template
-* Correction bug sur les items.
-* Module de son avec sauvegarde lors du passage
-* Gestion des lumières
-* Ajout de la dégradation de map et de sa fréquence
-* Effet de jour/nuit Issue #23
-* Ajout de la possibilité de personnaliser le JS via l'administration
-* Correction administration
-* Correction langues
+05 May 2013 — **r9**
 
+* Fixed blocks with a Y position
+* Screenshot on the P key added, on every map in the administration and the game
+* G key to show or hide the grid in the administration
+* Fixed continuous click on modules
+* Fixed element deletion in the admin
+* Images added
+* HD characters supported
+* Transparency fix
+* Fixed animal class selection
+* Data update
+* Light added for gunshots
+* Improved bot admin (choice between person, bear or dog), issue #16
+* Items to pick up on the map
+* New sounds added
+* Fixed quest option — a human can be added to a quest
 
-05 mai 2013 - **r9**
+26 April 2013 — **r8**
 
-* Correction avec les bloc à position Y
-* Ajout de la capture d'écran avec la touche P sur toutes les cartes dans ladministration et le jeu.
-* Touche G pour afficher ou masquer la grille dans ladministration.
-* Correction clique continu sur les modules
-* Correction supprimer élément dans l'admin
-* Ajout d'images
-* Prise en charge es caractère en HD
-* Correction transparence
-* Correction selection class animal
-* Mise a jour data
-* Mise en place d'une lumière pour les coups de feu
-* Amélioration admin bot (choix entre person, ours ou chien) Issue #16
-* Gestion des items a ramasser sur la map
-* Mise en place de nouveau sons
-* Correction option quête - possibilité de rajouter un humain sur une quête
+* Continuous click added to the admin/public editor
+* Admin and game editor improved, with ESC handled for camera movement
+* Bots placed by module only (no more random placement)
+* Answer field added to the article module
+* Visual and editorial improvements
+* Link fix
 
+22 April 2013 — **r7**
 
-26 avril 2013 - **r8**
+* Read me
+* New character position when grabbing
+* Grab fix
+* Display fix
 
-* Ajout du clique continu pour l'éditeur admin/public
-* Admin + editor du jeu amélioré et prise en charge du bouton ESC pour déplacement de caméra
-* Prise en compte de module uniquement pour placer les bots (fini le aléatoire)
-* Ajout d'un champ réponse dans la partie article
-* Amélioration visuel et éditorial
-* Correctif de lien
+21 April 2013 — **r6**
 
+* Fixed JUMP bug
+* Fixed movement
+* Different computation for collisions between bots
 
-22 avril 2013 - **r7**
+21 April 2013 — **r5**
 
-* Read Me
-* Mise en place d'un nouvelle position du personnage quand t'il s'agrippe.
-* Correctif du grab
-* Correctif de l'affichage
-
-
-21 avril 2013 - **r6**
-
-* Correction bug JUMP
-* Correction déplacement
-* Calcul différent pour collision entre bots
-
-
-21 avril 2013 - **r5**
-
-* Variables avec Math.PI
+* Variables using Math.PI
 * Loader
-* Retrait du gamepad car inutile à mon gout pour le moment (evite de polluer le code)
-* Mise à jour SQL
-* Correction wording
+* Gamepad removed — useless for now to my taste, and it polluted the code
+* SQL update
+* Wording fix
 
+20 April 2013 — **r4**
 
-20 avril 2013 - **r4**
-
-* Correction UI
+* UI fix
 * Score UI
-* Gestion des scores
-* Mise à jour des commentaires dans le code
+* Score handling
+* Code comments updated
 
+19 April 2013 — **r3**
 
-19 avril 2013 - **r3**
+* Login and browser update, jQuery 2 added
 
-* Mise a jour login et browser + mise en place de JQuery 2
+17 April 2013 — **r2**
 
+* Login page fully reworked
+* Variable optimisation
 
-17 avril 2013 - **r2**
+8 April 2013 — **r1**
 
-* Refonte global de la page de login
-* optimisation variables
+* Map change reworked
+* Files reorganised
 
-
-8 avril 2013 - **r1**
-
-* Refonte changement carte
-* Réorganisation des fichiers
-
-
-** Mise en ligne **
+**Initial release**
